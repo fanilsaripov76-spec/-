@@ -32,9 +32,25 @@ jobs:
           mkdir -p app/src/main/res/raw
           mkdir -p app/src/main/res/values
 
-          if [ ! -f settings.gradle ]; then
-            printf 'rootProject.name = "BankruptcyHelper"\ninclude \x27:app\x27\n' > settings.gradle
-          fi
+          cat <<'EOF' > settings.gradle
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+
+          rootProject.name = "BankruptcyHelper"
+          include ':app'
+          EOF
 
           if [ ! -f gradle.properties ]; then
             printf 'org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8\nandroid.useAndroidX=true\nkotlin.code.style=official\nandroid.nonTransitiveRClass=true\n' > gradle.properties
