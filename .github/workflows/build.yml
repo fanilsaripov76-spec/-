@@ -24,6 +24,95 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Prepare Android project structure
+        run: |
+          mkdir -p app/src/main/java/com/bankruptcy/helper/data
+          mkdir -p app/src/main/java/com/bankruptcy/helper/model
+          mkdir -p app/src/main/java/com/bankruptcy/helper/ocr
+          mkdir -p app/src/main/res/raw
+          mkdir -p app/src/main/res/values
+
+          if [ ! -f settings.gradle ]; then
+            printf 'rootProject.name = "BankruptcyHelper"\ninclude \x27:app\x27\n' > settings.gradle
+          fi
+
+          if [ ! -f gradle.properties ]; then
+            printf 'org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8\nandroid.useAndroidX=true\nkotlin.code.style=official\nandroid.nonTransitiveRClass=true\n' > gradle.properties
+          fi
+
+          if [ ! -f build.gradle ]; then
+            cat <<'EOF' > build.gradle
+          plugins {
+              id 'com.android.application' version '8.5.2' apply false
+              id 'org.jetbrains.kotlin.android' version '1.9.24' apply false
+          }
+          EOF
+          fi
+
+          if [ ! -f app/build.gradle ]; then
+            cat <<'EOF' > app/build.gradle
+          plugins {
+              id 'com.android.application'
+              id 'org.jetbrains.kotlin.android'
+          }
+
+          android {
+              namespace 'com.bankruptcy.helper'
+              compileSdk 34
+
+              defaultConfig {
+                  applicationId "com.bankruptcy.helper"
+                  minSdk 24
+                  targetSdk 34
+                  versionCode 1
+                  versionName "1.0"
+              }
+
+              buildTypes {
+                  release {
+                      minifyEnabled false
+                      proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+                  }
+                  debug {
+                      minifyEnabled false
+                  }
+              }
+
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = '17'
+              }
+
+              buildFeatures {
+                  viewBinding true
+              }
+          }
+
+          dependencies {
+              implementation 'androidx.core:core-ktx:1.13.1'
+              implementation 'androidx.appcompat:appcompat:1.7.0'
+              implementation 'com.google.android.material:material:1.12.0'
+              implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
+              implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.4'
+              implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
+              implementation 'com.google.android.gms:play-services-mlkit-text-recognition:19.0.1'
+          }
+          EOF
+          fi
+
+          [ -f proguard-rules.pro ] && [ ! -f app/proguard-rules.pro ] && mv proguard-rules.pro app/proguard-rules.pro
+          [ -f AndroidManifest.xml ] && mv AndroidManifest.xml app/src/main/AndroidManifest.xml
+          [ -f strings.xml ] && mv strings.xml app/src/main/res/values/strings.xml
+          [ -f arbitrazh_courts.json ] && mv arbitrazh_courts.json app/src/main/res/raw/arbitrazh_courts.json
+          [ -f MainActivity.kt ] && mv MainActivity.kt app/src/main/java/com/bankruptcy/helper/MainActivity.kt
+          [ -f BankruptcyModels.kt ] && mv BankruptcyModels.kt app/src/main/java/com/bankruptcy/helper/model/BankruptcyModels.kt
+          [ -f DocumentTextExtractor.kt ] && mv DocumentTextExtractor.kt app/src/main/java/com/bankruptcy/helper/ocr/DocumentTextExtractor.kt
+          [ -f CourtSearchRepository.kt ] && mv CourtSearchRepository.kt app/src/main/java/com/bankruptcy/helper/data/CourtSearchRepository.kt
+
       - name: Build Debug APK
         run: gradle assembleDebug --no-daemon
 
